@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.io.FileOutputStream
 import java.io.InputStreamReader
 import java.io.StringReader
@@ -33,6 +34,16 @@ version = "alpha"
 sourceSets.main.configure {
     java {
         srcDir("src")
+    }
+}
+
+tasks.withType<JavaCompile> {
+    options.isIncremental = true
+}
+
+tasks.withType<KotlinCompile> {
+    kotlinOptions {
+        incremental = true
     }
 }
 
@@ -106,7 +117,7 @@ tasks {
 
         doLast {
             try {
-                if (sdkRoot == null) throw GradleException("No valid Android SDK found. Ensure that ANDROID_HOME is set to your Android SDK directory.");
+                if (sdkRoot == null) throw GradleException("No valid Android SDK found. Ensure that ANDROID_HOME is set to your Android SDK directory.")
 
                 val platformRoot = File("$sdkRoot/platforms/").listFiles()
                     ?.sortedBy { it.name.replace("-R", "-30") }
