@@ -23,7 +23,6 @@ open class SnipeBulletType : BulletType() {
         collides = false
         reflectable = false
         keepVelocity = false
-        backMove = false
     }
 
     open fun onHit(target: Teamc) {}

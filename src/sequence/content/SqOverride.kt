@@ -2,14 +2,34 @@ package sequence.content
 
 import arc.Events
 import mindustry.content.Blocks
+import mindustry.content.Items
 import mindustry.ctype.UnlockableContent
 import mindustry.game.EventType.ClientLoadEvent
-import mindustry.world.blocks.defense.turrets.ItemTurret
+import mindustry.type.Category
+import mindustry.type.ItemStack.with
+import mindustry.world.blocks.production.Drill
+import mindustry.world.blocks.production.Pump
 import mindustry.world.meta.Stats
 import sequence.graphic.SqColor
 
 object SqOverride {
     fun setup() {
+        Blocks.mechanicalDrill.override<Drill> {
+            requirements(Category.production, with(Items.copper, 12, SqItems.iron, 6))
+            hasPower = true
+            consumePower(5f / 60f)
+        }
+        Blocks.pneumaticDrill.override<Drill> {
+            requirements(Category.production, with(Items.copper, 24, SqItems.iron, 15, SqItems.bronze, 9))
+            hasPower = true
+            drillTime = 280f
+            consumePower(8.1f / 60f)
+        }
+        Blocks.mechanicalPump.override<Pump> {
+            requirements(Category.liquid, with(Items.copper, 25, SqItems.iron, 15, SqItems.tin, 15))
+            pumpAmount = 1.02f / 60f
+            liquidCapacity = 20f
+        }
         Events.on(ClientLoadEvent::class.java) {
             SqContentMap.init()
             Blocks.itemSource.health = Int.MAX_VALUE
@@ -21,16 +41,6 @@ object SqOverride {
             Blocks.liquidVoid.health = Int.MAX_VALUE
             Blocks.powerVoid.health = Int.MAX_VALUE
             Blocks.payloadVoid.health = Int.MAX_VALUE
-
-            Blocks.hail.override<ItemTurret> {
-                ammoTypes.put(SqItems.crystallizedBeryllium, SqBulletTypes.hailCB)
-            }
-            Blocks.swarmer.override<ItemTurret> {
-                ammoTypes.put(SqItems.crystallizedBeryllium, SqBulletTypes.swarmerCB)
-            }
-            Blocks.foreshadow.override<ItemTurret> {
-                ammoTypes.put(SqItems.grainBoundaryAlloy, SqBulletTypes.foreshadowGBA)
-            }
         }
     }
 
