@@ -1,9 +1,14 @@
 package sequence.content
 
 import arc.func.Prov
+import arc.graphics.Color
+import arc.graphics.g2d.Draw
+import arc.math.Mathf
+import arc.util.Tmp
 import mindustry.content.Fx
 import mindustry.content.Items
 import mindustry.content.Liquids
+import mindustry.gen.Building
 import mindustry.gen.Sounds
 import mindustry.type.Category
 import mindustry.type.ItemStack
@@ -13,16 +18,14 @@ import mindustry.world.Block
 import mindustry.world.blocks.defense.BuildTurret
 import mindustry.world.blocks.defense.RegenProjector
 import mindustry.world.blocks.environment.OreBlock
-import mindustry.world.draw.DrawDefault
-import mindustry.world.draw.DrawLiquidRegion
-import mindustry.world.draw.DrawMulti
-import mindustry.world.draw.DrawRegion
+import mindustry.world.blocks.production.GenericCrafter
+import mindustry.world.draw.*
 import mindustry.world.meta.BuildVisibility
 import sequence.SeqMod
-import sequence.core.SeqElem
 import sequence.util.IgnoredLocalName
 import sequence.util.IgnoredSequenceElementImpl
 import sequence.util.register
+import sequence.world.block.distribution.SqConveyor
 import sequence.world.block.liquid.SqConduit
 import sequence.world.block.power.SqConsumeGenerator
 import sequence.world.block.production.SqCrafter
@@ -37,10 +40,12 @@ object SqBlocks {
 
     lateinit var mechanicalConduit: Block
 
+    lateinit var mechanicalConveyor: Block
+
     fun load() {
         // region environment
-        oreIron = object : OreBlock("ore-iron", SqItems.iron), IgnoredSequenceElementImpl {}
-        oreTin = object : OreBlock("ore-tin", SqItems.tin), IgnoredSequenceElementImpl {}
+        oreIron = object : OreBlock("ore-iron", SqItems.ironOre), IgnoredSequenceElementImpl {}
+        oreTin = object : OreBlock("ore-tin", SqItems.tinOre), IgnoredSequenceElementImpl {}
         // endregion
         // region factory
         steamBoiler = SqCrafter("steam-boiler").register {
@@ -58,15 +63,17 @@ object SqBlocks {
 
             drawer = DrawMulti(
                 DrawRegion("-bottom"),
-                DrawDefault(),
-                DrawLiquidRegion(SqFluids.steam)
+                DrawLiquidRegion(SqFluids.steam),
+                DrawDefault()
             )
 
-            buildType = Prov { object : GenericCrafterBuild() {
-                override fun efficiencyScale(): Float {
-                    return super.efficiencyScale() * (if(items.has(Items.coal, 1)) 2.5f else 1f)
+            buildType = Prov {
+                object : GenericCrafter.GenericCrafterBuild() {
+                    override fun efficiencyScale(): Float {
+                        return super.efficiencyScale() * (if (items.has(Items.coal, 1)) 2.5f else 1f)
+                    }
                 }
-            } }
+            }
         }
         // endregion
         // region power
@@ -75,11 +82,40 @@ object SqBlocks {
             powerProduction = 25f / 60f
             consumeLiquids(*LiquidStack.with(Liquids.water, 1f / 60f, SqFluids.steam, 2f / 60f))
             hasLiquids = true
-            size = 3
+            size = 4
             generateEffect = Fx.generatespark
 
             ambientSound = Sounds.loopSmelter
             ambientSoundVolume = 0.06f
+
+            drawer = DrawMulti(DrawRegion("-bottom"), object : DrawPistons() {
+                override fun draw(build: Building) {
+                    for (i in 0..<sides) {
+                        val len = Mathf.absin(
+                            build.totalProgress() + sinOffset + sideOffset * sinScl * i,
+                            sinScl, sinMag) + lenOffset
+                        val angle = angleOffset + i * 360f / sides
+                        val reg =
+                            if (regiont.found() && (Mathf.equal(angle, 315f) ||
+                                        Mathf.equal(angle, 135f))) regiont
+                            else if (angle in 135.0..<315.0) region2 else region1
+                        if (Mathf.equal(angle, 315f)) Draw.yscl = -1f
+                        Tmp.v1.trns(angle, len, -len)
+                        Draw.rect(reg, build.x + Tmp.v1.x, build.y + Tmp.v1.y, angle)
+                        Draw.yscl = 1f
+                    }
+                }
+            }.register {
+                sinMag = -5.6f
+                sinScl = Mathf.PI * 4.5f
+                sides = 4
+                lenOffset = 5.5f
+                sideOffset = Mathf.PI / 2
+            }, DrawDefault(), DrawGlowRegion().register {
+                alpha = 1f
+                glowScale = Mathf.PI * 1.125f
+                color = Color.valueOf("f0511d")
+            })
         }
         // endregion
         // region liquid
@@ -91,7 +127,17 @@ object SqBlocks {
             explosivenessScale = flammabilityScale
         }
         // endregion
+        // region distribution
+        mechanicalConveyor = SqConveyor("mechanical-conveyor").register {
+            requirements(Category.distribution, with(Items.copper, 1, SqItems.tin, 1))
+            health = 13
+            speed = 0.018f
+            displayedSpeed = 2.5f
+            buildCostMultiplier = 8f
+        }
+        // endregion
         if (!SeqMod.dev) return
+        // region dev
         object : BuildTurret("sandbox-build-tower"), IgnoredLocalName, IgnoredSequenceElementImpl {
             init {
                 requirements(Category.effect, BuildVisibility.sandboxOnly, ItemStack.empty)
@@ -109,11 +155,6 @@ object SqBlocks {
                 healPercent = 1e6f
             }
         }
-    }
-
-    class SqBlock(name: String) : Block(name), SeqElem {
-        var ord: Int = -1
-        override val order: Int
-            get() = ord
+        // endregion
     }
 }

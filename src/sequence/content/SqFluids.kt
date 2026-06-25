@@ -8,6 +8,9 @@ import sequence.util.register
 
 object SqFluids {
     lateinit var steam: SqFluid
+    lateinit var naturalGas: SqFluid
+    lateinit var fuel: SqFluid
+    lateinit var heavyOil: SqFluid
 
     fun load() {
         steam = SqFluid("steam", Color.valueOf("cccccc")).register {
