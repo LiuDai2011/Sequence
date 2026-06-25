@@ -27,7 +27,7 @@ class SeqMod : Mod() {
             meta.author = SqBundle.modFormat("meta.author", SqColor.NedKelly, SqColor.LiuDai)
             meta.displayName = SqBundle.mod("meta.display-name")
             meta.description = SqBundle.mod("meta.description")
-            repo = Companion.repo
+            repo = repo
         }
     }
 
@@ -35,6 +35,10 @@ class SeqMod : Mod() {
         SqLog.info("Loading seq content.")
         loadMeta()
         SqContent.loadContent()
+    }
+
+    override fun init() {
+        SqContent.init()
     }
 
     companion object {

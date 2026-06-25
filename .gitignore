@@ -156,6 +156,7 @@ gradle-app.setting
 Thumbs.db
 android/libs/
 
-origin/MindustryJar
-origin/MindustryRepo
+origin/assets
+origin/mdt
+origin/sequence
 build.gradle.kts
